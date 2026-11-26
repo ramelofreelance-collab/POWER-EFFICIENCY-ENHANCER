@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "Inquiry": {
+      "title": "Consultation Inquiry",
+      "description": "A customer consultation lead submitted via the Smart Power Living Request Your Free Consultation form.",
+      "type": "object",
+      "properties": {
+        "referenceId": {
+          "type": "string",
+          "description": "Unique human-readable inquiry reference code.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^SPL-[0-9]{6}$"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "Submitter first name.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Submitter last name.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Submitter email address.",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional submitter phone number.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "company": {
+          "type": "string",
+          "description": "Optional submitter company or organization name.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "productInterest": {
+          "type": "string",
+          "description": "Selected AVDTECH package or distributor interest.",
+          "enum": [
+            "Residential Package",
+            "Commercial Package",
+            "Industrial Package",
+            "Business Opportunities"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "Optional details about electrical setup or inquiry goals.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "description": "Lead follow-up workflow status.",
+          "enum": ["new", "contacted", "scheduled", "closed"]
+        },
+        "syncedToSheet": {
+          "type": "boolean",
+          "description": "Whether this inquiry row has been synced to Google Sheets."
+        },
+        "sheetRowRange": {
+          "type": "string",
+          "description": "Updated Google Sheets A1 row range if synced.",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the inquiry was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the inquiry was last updated."
+        }
+      },
+      "required": [
+        "referenceId",
+        "firstName",
+        "lastName",
+        "email",
+        "phone",
+        "company",
+        "productInterest",
+        "message",
+        "status",
+        "syncedToSheet",
+        "sheetRowRange",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Authorized administrator granted read/manage access to consultation inquiries.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Public write-only lead submission dropbox with strict schema validation; admin-only read, list, status update, Google Sheets sync flag update, and delete."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted admin role lookup documents managed strictly by verified bootstrapped administrator."
+    }
+  }
+}

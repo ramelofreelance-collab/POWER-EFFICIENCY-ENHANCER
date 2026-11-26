@@ -1,0 +1,169 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Safety Net — default deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'ramelofreelance@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Pillar 2: Standalone Entity Validation Blueprint (Anti-Update-Gap)
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'referenceId',
+          'firstName',
+          'lastName',
+          'email',
+          'phone',
+          'company',
+          'productInterest',
+          'message',
+          'status',
+          'syncedToSheet',
+          'sheetRowRange',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'referenceId',
+          'firstName',
+          'lastName',
+          'email',
+          'phone',
+          'company',
+          'productInterest',
+          'message',
+          'status',
+          'syncedToSheet',
+          'sheetRowRange',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.referenceId is string
+        && data.referenceId.size() == 10
+        && data.referenceId.matches('^SPL-[0-9]{6}$')
+        && data.firstName is string
+        && data.firstName.size() >= 2
+        && data.firstName.size() <= 60
+        && data.lastName is string
+        && data.lastName.size() >= 2
+        && data.lastName.size() <= 60
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.phone is string
+        && data.phone.size() <= 30
+        && (data.phone.size() == 0 || data.phone.matches('^\\+?[0-9\\s().\\-]+$'))
+        && data.company is string
+        && data.company.size() <= 100
+        && data.productInterest is string
+        && data.productInterest in [
+          'Residential Package',
+          'Commercial Package',
+          'Industrial Package',
+          'Business Opportunities'
+        ]
+        && data.message is string
+        && data.message.size() <= 1000
+        && data.status is string
+        && data.status in ['new', 'contacted', 'scheduled', 'closed']
+        && data.syncedToSheet is bool
+        && data.sheetRowRange is string
+        && data.sheetRowRange.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.createdAt is timestamp;
+    }
+
+    // Trusted Admin Registry — only bootstrapped verified admin may manage
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+
+    // Consultation Inquiries — Public write-only submission, verified Admin-only PII read & workflow management
+    match /inquiries/{inquiryId} {
+      // PII Isolation: strictly restricted to verified admins; allow list performs zero get()/exists() DB reads
+      allow get: if isSignedIn() && isValidId(inquiryId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+
+      // Public visitors can submit consultation inquiries with strict schema & server timestamp guards
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().syncedToSheet == false
+        && incoming().sheetRowRange == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Action-Based Updates with Immutability, Evaluation Order & Temporal Integrity (Admin only)
+      allow update: if isSignedIn()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && isAdmin()
+        && (existing().status != 'closed' || isAdmin())
+        && incoming().referenceId == existing().referenceId
+        && incoming().firstName == existing().firstName
+        && incoming().lastName == existing().lastName
+        && incoming().email == existing().email
+        && incoming().phone == existing().phone
+        && incoming().company == existing().company
+        && incoming().productInterest == existing().productInterest
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update lead follow-up status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          // Action 2: Mark lead synced to Google Sheets
+          || incoming().diff(existing()).affectedKeys().hasOnly(['syncedToSheet', 'sheetRowRange', 'updatedAt'])
+        );
+
+      // Admin-only cleanup
+      allow delete: if isSignedIn() && isValidId(inquiryId) && isAdmin();
+    }
+  }
+}

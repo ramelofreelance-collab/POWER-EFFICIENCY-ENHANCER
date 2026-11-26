@@ -8,7 +8,7 @@ export interface NavProps {
 
 const NAV_LINKS = [
   { label: 'Solutions', path: '/', hash: 'products' },
-  { label: 'Savings', path: '/', hash: 'savings' },
+  { label: 'Calculator', path: '/', hash: 'calculator' },
   { label: 'Demos', path: '/', hash: 'demos' },
   { label: 'Knowledge', path: '/product-knowledge' },
   { label: 'Blog', path: '/blog' },

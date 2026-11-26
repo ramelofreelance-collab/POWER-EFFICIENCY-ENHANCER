@@ -29,16 +29,27 @@ function formatPeso(amount: number): string {
   return `₱${Math.round(amount).toLocaleString()}`;
 }
 
-export function SavingsSection() {
+interface SavingsSectionProps {
+  monthlyBill?: number;
+  reductionRate?: number;
+  usageLabel?: string;
+}
+
+export function SavingsSection({
+  monthlyBill = 13150,
+  reductionRate = 0.37,
+  usageLabel = 'Household',
+}: SavingsSectionProps) {
   const [view, setView] = useState<ViewMode>('monthly');
-  // Default 13,150/mo produces the exact 6-month benchmark: ₱78.9k Before, ₱49.7k After, ₱29.2k (37%) Saved
-  const [monthlyBill, setMonthlyBill] = useState<number>(13150);
 
   const chartData = useMemo(() => {
     const source = view === 'monthly' ? MONTHLY_FACTORS : YEARLY_FACTORS;
+    const baseAvg = view === 'monthly' ? 0.37 : 0.386;
+    const scale = reductionRate / baseAvg;
     return source.map((item) => {
       const before = monthlyBill * item.mult;
-      const after = before * (1 - item.reduction);
+      const effReduction = Math.min(0.45, Math.max(0.15, item.reduction * scale));
+      const after = before * (1 - effReduction);
       return {
         label: item.label,
         before,
@@ -46,7 +57,7 @@ export function SavingsSection() {
         saved: before - after,
       };
     });
-  }, [view, monthlyBill]);
+  }, [view, monthlyBill, reductionRate]);
 
   const totals = useMemo(() => {
     const totalBefore = chartData.reduce((acc, d) => acc + d.before, 0);
@@ -123,57 +134,25 @@ export function SavingsSection() {
 
         {/* Single-elevation container */}
         <div className="rounded-xl border border-[#D4E1CC] dark:border-[#1C3025] bg-white dark:bg-[#0B120E] p-6 sm:p-8 space-y-8">
-          {/* Interactive Monthly Bill Input */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#E4EDE0] dark:border-[#182920]">
-            <div>
-              <label
-                htmlFor="monthlyBillRange"
-                className="block text-sm font-semibold text-[#14291E] dark:text-white"
-              >
-                Current Average Monthly Electricity Bill
-              </label>
-              <p className="text-xs text-[#547060] dark:text-[#849B8E] mt-0.5">
-                Drag slider or select a preset to preview residential, commercial, or industrial scale
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                {[
-                  { label: 'Home (₱13.2k)', val: 13150 },
-                  { label: 'Shop (₱45k)', val: 45000 },
-                  { label: 'Plant (₱180k)', val: 180000 },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setMonthlyBill(preset.val)}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
-                      monthlyBill === preset.val
-                        ? 'border-[#3E7817] dark:border-[#A8FF29] bg-[#EDF6E6] dark:bg-[#172A1E] text-[#14291E] dark:text-[#A8FF29]'
-                        : 'border-[#D4E1CC] dark:border-[#1F3328] text-[#4C6858] dark:text-[#96AAA0] hover:border-[#3E7817] dark:hover:border-[#A8FF29]'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-              <span className="font-mono-tabular text-lg font-bold text-[#14291E] dark:text-[#A8FF29] min-w-[100px] text-right">
+          {/* Active Calculator Context Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E4EDE0] dark:border-[#182920]">
+            <div className="text-sm text-[#435E4E] dark:text-[#96AAA0]">
+              Projection synced with calculator:{' '}
+              <strong className="font-semibold text-[#14291E] dark:text-white">
+                {usageLabel}
+              </strong>{' '}
+              ·{' '}
+              <span className="font-mono-tabular font-semibold text-[#14291E] dark:text-[#A8FF29]">
                 ₱{monthlyBill.toLocaleString()}/mo
               </span>
             </div>
+            <a
+              href="#calculator"
+              className="text-xs font-semibold text-[#3E7817] dark:text-[#A8FF29] hover:underline underline-offset-4 whitespace-nowrap"
+            >
+              Adjust usage in calculator ↑
+            </a>
           </div>
-
-          <input
-            id="monthlyBillRange"
-            type="range"
-            min={3000}
-            max={250000}
-            step={50}
-            value={monthlyBill}
-            onChange={(e) => setMonthlyBill(Number(e.target.value))}
-            className="w-full accent-[#3E7817] dark:accent-[#A8FF29] cursor-pointer"
-            aria-label="Current average monthly electricity bill in Philippine Pesos"
-          />
 
           {/* Grouped Bar Comparison Chart */}
           <div className="pt-2">

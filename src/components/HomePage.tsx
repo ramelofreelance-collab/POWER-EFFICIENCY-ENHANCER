@@ -1,3 +1,4 @@
+import { useState, useCallback } from 'react';
 import { ArrowRight, BookOpen, ShieldCheck } from 'lucide-react';
 import {
   PACKAGES,
@@ -7,6 +8,10 @@ import {
   SITE_IMAGES,
 } from '../data/siteData';
 import { ResilientImage } from './ResilientImage';
+import {
+  EnergySavingsCalculator,
+  SavingsEstimate,
+} from './EnergySavingsCalculator';
 import { SavingsSection } from './SavingsSection';
 import { DemosSection } from './DemosSection';
 import { InquiryForm } from './InquiryForm';
@@ -16,6 +21,20 @@ interface HomePageProps {
 }
 
 export function HomePage({ onNavigate }: HomePageProps) {
+  const [estimate, setEstimate] = useState<SavingsEstimate | null>(null);
+  const [requestedProduct, setRequestedProduct] = useState<string>('');
+
+  const handleEstimateChange = useCallback((next: SavingsEstimate) => {
+    setEstimate(next);
+  }, []);
+
+  const handleRequestQuote = useCallback(
+    (packageInquiryValue: string) => {
+      setRequestedProduct(packageInquiryValue);
+      onNavigate('/', 'inquire');
+    },
+    [onNavigate]
+  );
   return (
     <div>
       {/* Hero Section */}
@@ -246,8 +265,21 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </div>
       </section>
 
-      {/* Interactive Energy Bill Savings Section */}
-      <SavingsSection />
+      {/* Interactive Energy Savings Calculator */}
+      <EnergySavingsCalculator
+        onNavigate={onNavigate}
+        onRequestQuote={handleRequestQuote}
+        onEstimateChange={handleEstimateChange}
+      />
+
+      {/* Visual Energy Bill Drop Projection */}
+      <SavingsSection
+        monthlyBill={estimate?.monthlyBill ?? 13150}
+        reductionRate={estimate?.reductionRate ?? 0.35}
+        usageLabel={
+          estimate?.usageCategory === 'commercial' ? 'Commercial Usage' : 'Household Usage'
+        }
+      />
 
       {/* How Does It Work — 3 Layers of Protection */}
       <section className="py-20 sm:py-24 border-t border-[#DCE6D5] dark:border-[#16261E] bg-[#F7FAF4] dark:bg-[#050806]">
@@ -307,7 +339,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
       <DemosSection />
 
       {/* Free Consultation Form */}
-      <InquiryForm />
+      <InquiryForm defaultProduct={requestedProduct} />
 
       {/* Bottom Conversion Section */}
       <section className="py-20 sm:py-24 border-t border-[#DCE6D5] dark:border-[#16261E] bg-[#14291E] dark:bg-[#09120D] text-white">

@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
 
 interface InquiryFormProps {
@@ -27,6 +27,12 @@ export function InquiryForm({ defaultProduct = '' }: InquiryFormProps) {
   });
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (defaultProduct) {
+      setForm((prev) => ({ ...prev, productInterest: defaultProduct }));
+    }
+  }, [defaultProduct]);
 
   const validate = (): boolean => {
     const next: Partial<Record<keyof FormData, string>> = {};
