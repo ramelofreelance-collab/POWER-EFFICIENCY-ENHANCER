@@ -1,0 +1,6 @@
+{
+  "name": "Smart Power Living — AVDTECH International",
+  "description": "Authorized distributor of AVDTECH International Power Efficiency Enhancer solutions for residential, commercial, and industrial power stabilization and energy savings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
