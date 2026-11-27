@@ -63,6 +63,8 @@ service cloud.firestore {
           'status',
           'syncedToSheet',
           'sheetRowRange',
+          'syncedToGhl',
+          'ghlContactId',
           'createdAt',
           'updatedAt'
         ])
@@ -98,6 +100,8 @@ service cloud.firestore {
         && data.syncedToSheet is bool
         && data.sheetRowRange is string
         && data.sheetRowRange.size() <= 64
+        && (!('syncedToGhl' in data) || data.syncedToGhl is bool)
+        && (!('ghlContactId' in data) || (data.ghlContactId is string && data.ghlContactId.size() <= 128))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -136,6 +140,8 @@ service cloud.firestore {
         && incoming().status == 'new'
         && incoming().syncedToSheet == false
         && incoming().sheetRowRange == ''
+        && (!('syncedToGhl' in incoming()) || incoming().syncedToGhl == false)
+        && (!('ghlContactId' in incoming()) || incoming().ghlContactId == '')
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -160,6 +166,8 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
           // Action 2: Mark lead synced to Google Sheets
           || incoming().diff(existing()).affectedKeys().hasOnly(['syncedToSheet', 'sheetRowRange', 'updatedAt'])
+          // Action 3: Mark lead synced to GoHighLevel CRM
+          || incoming().diff(existing()).affectedKeys().hasOnly(['syncedToGhl', 'ghlContactId', 'updatedAt'])
         );
 
       // Admin-only cleanup

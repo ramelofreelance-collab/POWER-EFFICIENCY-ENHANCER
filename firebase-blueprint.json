@@ -74,6 +74,16 @@
           "minLength": 0,
           "maxLength": 64
         },
+        "syncedToGhl": {
+          "type": "boolean",
+          "description": "Whether this inquiry has been synced to GoHighLevel CRM."
+        },
+        "ghlContactId": {
+          "type": "string",
+          "description": "GoHighLevel contact ID or webhook sync marker once synced.",
+          "minLength": 0,
+          "maxLength": 128
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

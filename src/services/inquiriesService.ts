@@ -29,6 +29,8 @@ export interface StoredInquiry {
   status: InquiryStatus;
   syncedToSheet: boolean;
   sheetRowRange: string;
+  syncedToGhl: boolean;
+  ghlContactId: string;
   createdAt: Date | null;
   updatedAt: Date | null;
 }
@@ -62,6 +64,8 @@ export async function submitConsultationInquiry(
     status: 'new' as InquiryStatus,
     syncedToSheet: false,
     sheetRowRange: '',
+    syncedToGhl: false,
+    ghlContactId: '',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -112,6 +116,8 @@ export function subscribeToInquiries(
           status: (d.status as InquiryStatus) || 'new',
           syncedToSheet: Boolean(d.syncedToSheet),
           sheetRowRange: String(d.sheetRowRange || ''),
+          syncedToGhl: Boolean(d.syncedToGhl),
+          ghlContactId: String(d.ghlContactId || ''),
           createdAt: createdTs,
           updatedAt: updatedTs,
         };
@@ -158,6 +164,25 @@ export async function markInquirySyncedToSheet(
     await updateDoc(doc(db, COLLECTION_NAME, inquiryId), {
       syncedToSheet: true,
       sheetRowRange: sheetRowRange.slice(0, 64),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
+}
+
+/**
+ * Marks an inquiry as synced to GoHighLevel CRM with its contact ID or webhook marker (admin only).
+ */
+export async function markInquirySyncedToGhl(
+  inquiryId: string,
+  ghlContactId: string
+): Promise<void> {
+  const docPath = `${COLLECTION_NAME}/${inquiryId}`;
+  try {
+    await updateDoc(doc(db, COLLECTION_NAME, inquiryId), {
+      syncedToGhl: true,
+      ghlContactId: ghlContactId.slice(0, 128),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

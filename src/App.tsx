@@ -7,6 +7,7 @@ import { ProductDetailPage } from './components/ProductDetailPage';
 import { ProductKnowledgePage } from './components/ProductKnowledgePage';
 import { BlogPage } from './components/BlogPage';
 import { LegalPage } from './components/LegalPage';
+import { AdminInquiriesPage } from './components/AdminInquiriesPage';
 import { FloatingWidgets } from './components/FloatingWidgets';
 
 function normalizePath(pathname: string): string {
@@ -84,6 +85,9 @@ export default function App() {
     }
     if (path === '/terms-of-service') {
       return <LegalPage type="terms" onNavigate={navigate} />;
+    }
+    if (path === '/admin' || path === '/admin/inquiries') {
+      return <AdminInquiriesPage onNavigate={navigate} />;
     }
     return <HomePage onNavigate={navigate} />;
   };

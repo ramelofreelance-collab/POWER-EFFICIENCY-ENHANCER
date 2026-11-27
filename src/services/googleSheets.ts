@@ -204,7 +204,7 @@ export async function createConsultationSpreadsheet(
   const headerRes = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(
       spreadsheetId
-    )}/values/${encodeURIComponent(headerRange)}?valueInputOption=USER_ENTERED`,
+    )}/values/${encodeURIComponent(headerRange)}?valueInputOption=RAW`,
     {
       method: 'PUT',
       headers: {
@@ -285,7 +285,7 @@ export async function appendConsultationLeads(
       spreadsheetId
     )}/values/${encodeURIComponent(
       appendRange
-    )}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    )}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       headers: {

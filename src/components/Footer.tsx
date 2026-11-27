@@ -121,6 +121,15 @@ export function Footer({ onNavigate }: FooterProps) {
                   Contact
                 </a>
               </li>
+              <li>
+                <a
+                  href="/admin"
+                  onClick={(e) => handleNav(e, '/admin')}
+                  className="hover:text-[#14291E] dark:hover:text-[#A8FF29] transition-colors"
+                >
+                  Admin Lead Inbox
+                </a>
+              </li>
             </ul>
           </div>
         </div>
